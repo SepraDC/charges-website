@@ -2,45 +2,34 @@
 
 namespace App\Tests;
 
-use ApiPlatform\Symfony\Bundle\Test\ApiTestCase;
-use App\Entity\User;
-
 class AuthenticationTest extends ApiTestCase
 {
-    public function testLogin(): void
+    public function testAUserLogsInAndIsRecognisedByTheirToken(): void
     {
-        $client = self::createClient();
-        $container = self::getContainer();
+        $this->createUser('alice');
 
-        $user = new User();
-        $user->setUsername('usertest');
-        $user->setPassword(
-            $container->get('security.user_password_hasher')->hashPassword($user, '$3CR3T')
-        );
+        $token = $this->logIn('alice');
 
-        $manager = $container->get('doctrine')->getManager();
-        $manager->persist($user);
-        $manager->flush();
+        $this->client->request('GET', '/verify', ['auth_bearer' => $token]);
+        self::assertResponseIsSuccessful();
+        self::assertJsonContains(['userIdentifier' => 'alice']);
+    }
 
-        // retrieve a token
-        $response = $client->request('POST', '/auth', [
-            'headers' => ['Content-Type' => 'application/json'],
-            'json' => [
-                'username' => 'usertest',
-                'password' => '$3CR3T',
-            ],
+    public function testAWrongPasswordIsRefused(): void
+    {
+        $this->createUser('alice');
+
+        $this->client->request('POST', '/auth', [
+            'json' => ['username' => 'alice', 'password' => 'wrong'],
         ]);
 
-        $json = $response->toArray();
-        self::assertResponseIsSuccessful();
-        $this->assertArrayHasKey('token', $json);
-
-        // test not authorized
-        $client->request('GET', '/greetings');
         self::assertResponseStatusCodeSame(401);
+    }
 
-        // test authorized
-        $client->request('GET', '/greetings', ['auth_bearer' => $json['token']]);
-        self::assertResponseIsSuccessful();
+    public function testChargesAreRefusedWithoutAToken(): void
+    {
+        $this->client->request('GET', '/charges');
+
+        self::assertResponseStatusCodeSame(401);
     }
 }
