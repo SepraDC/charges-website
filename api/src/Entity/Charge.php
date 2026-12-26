@@ -3,6 +3,7 @@
 namespace App\Entity;
 
 use ApiPlatform\Metadata\ApiFilter;
+use ApiPlatform\Metadata\ApiProperty;
 use ApiPlatform\Metadata\ApiResource;
 use ApiPlatform\Metadata\Delete;
 use ApiPlatform\Metadata\Get;
@@ -12,6 +13,7 @@ use ApiPlatform\Metadata\Post;
 use ApiPlatform\Metadata\Put;
 use App\Controller\ResetChargesController;
 use App\Repository\ChargeRepository;
+use App\State\ChargeOwnerProcessor;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Serializer\Annotation\Groups;
 use ApiPlatform\Doctrine\Orm\Filter\SearchFilter;
@@ -21,8 +23,8 @@ use Symfony\Component\Validator\Constraints as Assert;
     operations: [
         new GetCollection(normalizationContext: ['groups' =>"user:chargeList"], security: "is_granted('ROLE_USER')"),
         new Get(normalizationContext: ['groups' =>"user:chargeItem"], security: "is_granted('ROLE_USER') and object.user == user"),
-        new Post(security: "is_granted('ROLE_USER')"),
-        new Put(security: "is_granted('ROLE_USER') and object.user == user"),
+        new Post(security: "is_granted('ROLE_USER')", processor: ChargeOwnerProcessor::class),
+        new Put(security: "is_granted('ROLE_USER') and object.user == user", processor: ChargeOwnerProcessor::class),
         new Patch(uriTemplate: '/charges/reset', controller: ResetChargesController::class, security: "is_granted('ROLE_USER')", read: false),
         new Patch(security: "is_granted('ROLE_USER') and object.user == user" ),
         new Delete(security: "is_granted('ROLE_USER') and object.user == user"),
@@ -43,9 +45,10 @@ class Charge
     #[Assert\NotBlank]
     private ?string $name;
 
-    #[ORM\Column(type: 'decimal', precision: 5, scale: 2)]
+    #[ORM\Column(type: 'decimal', precision: 10, scale: 2)]
     #[Groups(['user:chargeList', 'user:chargeItem'])]
     #[Assert\GreaterThan(0)]
+    #[Assert\LessThanOrEqual(99999999.99)]
     private ?float $amount;
 
     #[ORM\Column(type: 'boolean')]
@@ -68,6 +71,7 @@ class Charge
     private ?int $dayOfWithdrawal;
 
     #[ORM\ManyToOne(targetEntity: User::class, inversedBy: 'charges')]
+    #[ApiProperty(writable: false)]
     public ?User $user;
 
     public function getId(): ?int

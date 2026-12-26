@@ -216,7 +216,6 @@ const submitCharge = async (charge: Partial<Charge>) => {
 		const preparedCharge = {
 			...charge,
 			amount: charge.amount?.toString(),
-			user: `/users/${authUser.value?.id}`,
 		};
 		await api.charges.create(preparedCharge);
 		await refresh();
