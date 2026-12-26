@@ -15,7 +15,10 @@ use Symfony\Component\Serializer\Annotation\Groups;
 #[
     ApiResource(
         operations: [
-            new Get(),
+            new Get(
+                normalizationContext: ["groups" => "user:readUserItem"],
+                security: "is_granted('ROLE_USER') and object == user",
+            ),
             new Get(
                 uriTemplate: "/verify",
                 normalizationContext: ["groups" => "user:verify"],
