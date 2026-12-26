@@ -44,6 +44,7 @@ class ChargeTest extends ApiTestCase
 
         $this->updateCharge($this->bobToken, $charge['@id'], ['user' => $this->iri($this->alice)]);
 
+        self::assertResponseIsSuccessful();
         self::assertSame([], $this->chargeNames($this->aliceToken));
         self::assertSame(['Loyer'], $this->chargeNames($this->bobToken));
     }
@@ -52,13 +53,13 @@ class ChargeTest extends ApiTestCase
     {
         $charge = $this->createCharge($this->bobToken)->toArray();
 
-        $this->client->request('PUT', $charge['@id'], [
-            'auth_bearer' => $this->bobToken,
-            'headers' => ['Content-Type' => 'application/ld+json'],
-            'json' => ['name' => 'Loyer révisé'] + $this->validCharge(),
-        ]);
+        $this->send('PUT', $charge['@id'], $this->bobToken, [
+            'name' => 'Loyer révisé',
+            'user' => $this->iri($this->alice),
+        ] + $this->validCharge());
 
         self::assertResponseIsSuccessful();
+        self::assertSame([], $this->chargeNames($this->aliceToken));
         self::assertSame(['Loyer révisé'], $this->chargeNames($this->bobToken));
     }
 
@@ -81,11 +82,7 @@ class ChargeTest extends ApiTestCase
         $this->createCharge($this->aliceToken, ['state' => true]);
         $this->createCharge($this->bobToken, ['state' => true]);
 
-        $this->client->request('PATCH', '/charges/reset', [
-            'auth_bearer' => $this->aliceToken,
-            'headers' => ['Content-Type' => 'application/merge-patch+json'],
-            'json' => new \stdClass(),
-        ]);
+        $this->send('PATCH', '/charges/reset', $this->aliceToken, new \stdClass());
 
         self::assertResponseIsSuccessful();
         self::assertSame([false], array_column($this->charges($this->aliceToken), 'state'));
@@ -125,11 +122,7 @@ class ChargeTest extends ApiTestCase
      */
     private function createCharge(string $token, array $values = []): ResponseInterface
     {
-        return $this->client->request('POST', '/charges', [
-            'auth_bearer' => $token,
-            'headers' => ['Content-Type' => 'application/ld+json'],
-            'json' => $values + $this->validCharge(),
-        ]);
+        return $this->send('POST', '/charges', $token, $values + $this->validCharge());
     }
 
     /**
@@ -137,10 +130,20 @@ class ChargeTest extends ApiTestCase
      */
     private function updateCharge(string $token, string $iri, array $values): ResponseInterface
     {
-        return $this->client->request('PATCH', $iri, [
+        return $this->send('PATCH', $iri, $token, $values);
+    }
+
+    /**
+     * @param array<string, mixed>|\stdClass $body
+     */
+    private function send(string $method, string $iri, string $token, array|\stdClass $body): ResponseInterface
+    {
+        $contentType = 'PATCH' === $method ? 'application/merge-patch+json' : 'application/ld+json';
+
+        return $this->client->request($method, $iri, [
             'auth_bearer' => $token,
-            'headers' => ['Content-Type' => 'application/merge-patch+json'],
-            'json' => $values,
+            'headers' => ['Content-Type' => $contentType],
+            'json' => $body,
         ]);
     }
 
