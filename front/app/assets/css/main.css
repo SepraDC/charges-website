@@ -16,3 +16,8 @@
 	--color-gold-900: #78350f;
 	--color-gold-950: #451a03;
 }
+
+/* The default error-500 is under 4.5:1 as text and as a button background */
+:root {
+	--ui-error: var(--ui-color-error-700);
+}
