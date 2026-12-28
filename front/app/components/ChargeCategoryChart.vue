@@ -52,7 +52,7 @@ const createChart = () => {
 				title: {
 					display: true,
 					text: "Répartition par catégorie",
-					color: "oklch(0.75 0.183 55.934)",
+					color: "#b45309",
 				},
 			},
 		},

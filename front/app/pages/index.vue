@@ -7,7 +7,7 @@
         >
             <h1>
                 Bonjour, <br />
-                <span class="capitalize text-gold-400">{{
+                <span class="capitalize text-primary">{{
                     authUser &&
                     authUser?.userIdentifier || "Utilisateur"
                 }}</span>
@@ -32,7 +32,7 @@
         />
         <template v-else>
             <div
-                class="col-span-1 flex flex-col h-fit rounded-lg bg-blue-500 p-5 text-white"
+                class="col-span-1 flex flex-col h-fit rounded-lg bg-blue-600 p-5 text-white"
             >
                 <span>Restant ce mois-ci</span>
                 <span class="text-2xl font-extrabold">{{ sumCurrent || 0 }}€</span>
@@ -43,7 +43,11 @@
                 <div class="flex-1">
                     <h1 class="text-xl font-bold text-neutral-500">Banques</h1>
                     <div class="w-full overflow-auto py-5">
-                        <div class="flex w-fit gap-5">
+                        <div
+                            class="flex w-fit gap-5"
+                            role="group"
+                            aria-label="Filtrer par banque"
+                        >
                             <UButton
                                 v-for="bank in data?.userBanks"
                                 :key="bank.id"
@@ -52,10 +56,12 @@
                                 class="w-15 p-0 rounded-xl"
                                 :class="[
                                     selectedBank === bank.id
-                                        ? 'border-2 border-offset-2 border-gold-500 dark:border-gold-400'
+                                        ? 'border-2 border-offset-2 border-primary'
                                         : '',
                                 ]"
                                 :title="bank.name"
+                                :aria-label="bank.name"
+                                :aria-pressed="selectedBank === bank.id"
                                 @click="updateQuery(bank.id)"
                             >
                                 <img
@@ -72,10 +78,12 @@
                                 block
                                 :class="[
                                     !selectedBank
-                                        ? 'border-2 border-offset-2 border-gold-500 dark:border-gold-400'
+                                        ? 'border-2 border-offset-2 border-primary'
                                         : 'border-2 border-offset-2 border-neutral-500 dark:border-neutral-400',
                                 ]"
                                 title="Tous"
+                                aria-label="Toutes les banques"
+                                :aria-pressed="!selectedBank"
                                 @click="updateQuery()"
                             ></UButton>
                         </div>
@@ -88,9 +96,12 @@
                         <h1 class="text-xl font-bold text-neutral-500">
                             Prélevements
                         </h1>
-                        <UFieldGroup>
+                        <UFieldGroup role="group" aria-label="Affichage">
                             <UButton
                                 icon="i-lucide-layout-list"
+                                title="Liste"
+                                aria-label="Afficher la liste"
+                                :aria-pressed="displayList"
                                 @click="displayList = true"
                                 class="lg:rounded-full lg:px-5"
                                 :color="displayList ? 'primary' : 'neutral'"
@@ -98,6 +109,9 @@
                             </UButton>
                             <UButton
                                 icon="i-lucide-chart-pie"
+                                title="Graphique"
+                                aria-label="Afficher le graphique"
+                                :aria-pressed="!displayList"
                                 @click="displayList = false"
                                 class="lg:rounded-full lg:px-5"
                                 :color="displayList ? 'neutral' : 'primary'"
@@ -108,12 +122,14 @@
                     <div class="flex gap-2">
                         <UButton
                             title="Réinitialiser le mois"
+                            aria-label="Réinitialiser le mois"
                             icon="i-mdi-calendar-refresh"
                             color="neutral"
                             @click="openModal('reset')"
                         />
                         <UButton
                             title="Ajouter"
+                            aria-label="Ajouter un prélèvement"
                             icon="i-mdi-plus"
                             @click="openModal('create')"
                         />

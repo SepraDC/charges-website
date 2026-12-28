@@ -13,7 +13,7 @@
                     @submit="submitForm"
                 >
                     <h1
-                        class="text-xl font-bold leading-tight tracking-tight text-orange-300 dark:text-white"
+                        class="text-xl font-bold leading-tight tracking-tight text-primary"
                     >
                         Mot de passe oublié
                     </h1>
@@ -29,7 +29,7 @@
                         <div class="flex w-full items-center justify-between">
                             <NuxtLink
                                 to="/login"
-                                class="text-sm text-orange-300 hover:underline"
+                                class="text-sm text-primary hover:underline"
                             >
                                 Retour à la connexion
                             </NuxtLink>
@@ -37,10 +37,10 @@
                         </div>
                     </template>
                     <template v-else>
-                        <p class="text-green-600">
+                        <p class="text-green-700">
                             Si un compte est associé à cet email, un lien de réinitialisation vous a été envoyé.
                         </p>
-                        <NuxtLink to="/login" class="text-sm text-orange-300 hover:underline">
+                        <NuxtLink to="/login" class="text-sm text-primary hover:underline">
                             Retour à la connexion
                         </NuxtLink>
                     </template>
