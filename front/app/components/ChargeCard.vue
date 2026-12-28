@@ -37,12 +37,12 @@
                         {
                             label: 'Modifier',
                             icon: 'i-mdi-edit',
-                            onSelect: () => (updateChargeOpen = true),
+                            onSelect: () => $emit('edit'),
                         },
                         {
                             label: 'Supprimer',
                             icon: 'i-mdi-trash',
-                            onSelect: () => (confirmPopupOpen = true),
+                            onSelect: () => $emit('delete'),
                         },
                     ],
                 ]"
@@ -55,81 +55,27 @@
                 color="error"
                 variant="outline"
                 icon="i-mdi-trash"
-                @click="confirmPopupOpen = true"
+                @click="$emit('delete')"
             />
             <UButton
                 color="secondary"
                 variant="outline"
                 icon="i-mdi-edit"
-                @click="updateChargeOpen = true"
+                @click="$emit('edit')"
             />
         </div>
     </div>
-    <teleport to="body">
-        <UModal
-            :open="confirmPopupOpen"
-            title="Confirmer la suppression ?"
-        >
-            <template #body>
-                <div
-                    class="flex flex-col items-center justify-center gap-3 lg:flex-row"
-                >
-                    <UButton
-                        size="lg"
-                        color="neutral"
-                        @click="closePopup"
-                    >
-                        Annuler
-                    </UButton>
-                    <UButton
-                        size="lg"
-                        color="error"
-                        @click="confirmDelete"
-                    >
-                        Confirmer
-                    </UButton>
-                </div>
-            </template>
-        </UModal>
-        <UModal
-            :open="updateChargeOpen"
-            :title="`Mise à jour: ${charge.name}`"
-        >
-            <template #body>
-                <ChargeForm :initial-value="charge" @on-submit="updateCharge" />
-            </template>
-        </UModal>
-    </teleport>
 </template>
 <script setup lang="ts">
-import { ref } from "vue";
 import type { Charge } from "../@type/Charge";
-import ChargeForm from "./ChargeForm.vue";
 
-const props = defineProps<{
+defineProps<{
 	charge: Charge;
 }>();
 
-const confirmPopupOpen = ref<boolean>(false);
-const updateChargeOpen = ref<boolean>(false);
-
-const emit = defineEmits<{
-	updateState: [id: string, value: boolean];
-	updateCharge: [id: string, value: Charge];
-	deleteCharge: [id: number];
+defineEmits<{
+	updateState: [value: { id?: number; value: boolean }];
+	edit: [];
+	delete: [];
 }>();
-
-const closePopup = () => {
-	confirmPopupOpen.value = false;
-};
-
-const confirmDelete = () => {
-	confirmPopupOpen.value = false;
-	emit("deleteCharge", props.charge.id);
-};
-
-const updateCharge = (charge: Ref<Charge>) => {
-	updateChargeOpen.value = false;
-	emit("updateCharge", { id: props.charge.id, value: charge });
-};
 </script>

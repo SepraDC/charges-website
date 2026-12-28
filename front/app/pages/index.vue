@@ -22,118 +22,168 @@
                 />
             </div>
         </div>
-        <div
-            class="col-span-1 flex flex-col h-fit rounded-lg bg-blue-500 p-5 text-white"
-        >
-            <span>Restant ce mois-ci</span>
-            <span class="text-2xl font-extrabold">{{ sumCurrent || 0 }}€</span>
-            <span class="self-end">Total</span>
-            <span class="self-end text-xl font-extrabold">{{ sum || 0 }}€</span>
-        </div>
-        <div v-if="data?.userBanks && data.userBanks.length > 0" class="col-span-1 flex gap-5">
-            <div class="flex-1">
-                <h1 class="text-xl font-bold text-neutral-500">Banques</h1>
-                <div class="w-full overflow-auto py-5">
-                    <div class="flex w-fit gap-5">
-                        <UButton
-                            v-for="bank in data?.userBanks"
-                            :key="bank.id"
-                            size="xl"
-                            variant="ghost"
-                            class="w-15 p-0 rounded-xl"
-                            :class="[
-                                selectedBank === bank.id
-                                    ? 'border-2 border-offset-2 border-gold-500 dark:border-gold-400'
-                                    : '',
-                            ]"
-                            :title="bank.name"
-                            @click="updateQuery(bank.id)"
-                        >
-                            <img
-                                class="h-full w-full rounded-lg object-cover"
-                                :src="bank.image"
-                                :alt="bank.abbreviation"
-                            />
-                        </UButton>
-                        <UButton
-                            icon="i-mdi-view-grid"
-                            size="xl"
-                            color="neutral"
-                            class="p-0 rounded-xl w-15"
-                            block
-                            :class="[
-                                !selectedBank
-                                    ? 'border-2 border-offset-2 border-gold-500 dark:border-gold-400'
-                                    : 'border-2 border-offset-2 border-neutral-500 dark:border-neutral-400',
-                            ]"
-                            title="Tous"
-                            @click="updateQuery()"
-                        ></UButton>
+        <ErrorAlert
+            v-if="error"
+            class="col-span-full"
+            title="Impossible de charger vos prélèvements"
+            :description="error.message"
+            :retry="refresh"
+            :retrying="status === 'pending'"
+        />
+        <template v-else>
+            <div
+                class="col-span-1 flex flex-col h-fit rounded-lg bg-blue-500 p-5 text-white"
+            >
+                <span>Restant ce mois-ci</span>
+                <span class="text-2xl font-extrabold">{{ sumCurrent || 0 }}€</span>
+                <span class="self-end">Total</span>
+                <span class="self-end text-xl font-extrabold">{{ sum || 0 }}€</span>
+            </div>
+            <div v-if="data?.userBanks && data.userBanks.length > 0" class="col-span-1 flex gap-5">
+                <div class="flex-1">
+                    <h1 class="text-xl font-bold text-neutral-500">Banques</h1>
+                    <div class="w-full overflow-auto py-5">
+                        <div class="flex w-fit gap-5">
+                            <UButton
+                                v-for="bank in data?.userBanks"
+                                :key="bank.id"
+                                size="xl"
+                                variant="ghost"
+                                class="w-15 p-0 rounded-xl"
+                                :class="[
+                                    selectedBank === bank.id
+                                        ? 'border-2 border-offset-2 border-gold-500 dark:border-gold-400'
+                                        : '',
+                                ]"
+                                :title="bank.name"
+                                @click="updateQuery(bank.id)"
+                            >
+                                <img
+                                    class="h-full w-full rounded-lg object-cover"
+                                    :src="bank.image"
+                                    :alt="bank.abbreviation"
+                                />
+                            </UButton>
+                            <UButton
+                                icon="i-mdi-view-grid"
+                                size="xl"
+                                color="neutral"
+                                class="p-0 rounded-xl w-15"
+                                block
+                                :class="[
+                                    !selectedBank
+                                        ? 'border-2 border-offset-2 border-gold-500 dark:border-gold-400'
+                                        : 'border-2 border-offset-2 border-neutral-500 dark:border-neutral-400',
+                                ]"
+                                title="Tous"
+                                @click="updateQuery()"
+                            ></UButton>
+                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-        <div class="col-span-full h-auto flex flex-col gap-5">
-            <div class="flex justify-between">
-                <div class="flex gap-3 justify-center">
-                    <h1 class="text-xl font-bold text-neutral-500">
-                        Prélevements
-                    </h1>
-                    <UFieldGroup>
+            <div class="col-span-full h-auto flex flex-col gap-5">
+                <div class="flex justify-between">
+                    <div class="flex gap-3 justify-center">
+                        <h1 class="text-xl font-bold text-neutral-500">
+                            Prélevements
+                        </h1>
+                        <UFieldGroup>
+                            <UButton
+                                icon="i-lucide-layout-list"
+                                @click="displayList = true"
+                                class="lg:rounded-full lg:px-5"
+                                :color="displayList ? 'primary' : 'neutral'"
+                            >
+                            </UButton>
+                            <UButton
+                                icon="i-lucide-chart-pie"
+                                @click="displayList = false"
+                                class="lg:rounded-full lg:px-5"
+                                :color="displayList ? 'neutral' : 'primary'"
+                            >
+                            </UButton>
+                        </UFieldGroup>
+                    </div>
+                    <div class="flex gap-2">
                         <UButton
-                            icon="i-lucide-layout-list"
-                            @click="displayList = true"
-                            class="lg:rounded-full lg:px-5"
-                            :color="displayList ? 'primary' : 'neutral'"
-                        >
-                        </UButton>
+                            title="Réinitialiser le mois"
+                            icon="i-mdi-calendar-refresh"
+                            color="neutral"
+                            @click="openModal('reset')"
+                        />
                         <UButton
-                            icon="i-lucide-chart-pie"
-                            @click="displayList = false"
-                            class="lg:rounded-full lg:px-5"
-                            :color="displayList ? 'neutral' : 'primary'"
-                        >
-                        </UButton>
-                    </UFieldGroup>
+                            title="Ajouter"
+                            icon="i-mdi-plus"
+                            @click="openModal('create')"
+                        />
+                    </div>
                 </div>
-                <div class="flex gap-2">
-                    <UButton
-                        title="Réinitialiser"
-                        icon="i-mdi-reload"
-                        color="neutral"
-                        @click="resetCharges"
-                    />
-                    <LazyUModal
-                        v-model:open="createChargeOpen"
-                        prevent-close
-                        title="Ajouter un prélèvement"
-                    >
-                        <UButton title="Ajouter" icon="i-mdi-plus" />
-                        <template #body>
-                            <ChargeForm @on-submit="submitCharge" />
-                        </template>
-                    </LazyUModal>
-                </div>
-            </div>
-            <template v-if="displayList">
-                <template v-for="group in groupedCharges" :key="group.dayOfWithdrawal">
-                    <USeparator>
-                       <UBadge :color="isPassedDate(group.dayOfWithdrawal) ? 'neutral' : 'primary' " variant="soft" :label="formatDayLabel(group.dayOfWithdrawal)" />
-                    </USeparator>
-                    <LazyChargeCard
-                        v-for="charge in group.charges"
-                        :key="charge['@id']"
-                        :charge="charge"
-                        @update-state="(charge) => updateChargeState({ id: charge.id, value: charge.value })"
-                        @delete-charge="(id: number) => deleteCharge(String(id))"
-                        @update-charge="({id, value}) => updateCharge(id, value)"
-                    />
+                <template v-if="displayList">
+                    <template v-for="group in groupedCharges" :key="group.dayOfWithdrawal">
+                        <USeparator>
+                           <UBadge :color="isPassedDate(group.dayOfWithdrawal) ? 'neutral' : 'primary' " variant="soft" :label="formatDayLabel(group.dayOfWithdrawal)" />
+                        </USeparator>
+                        <LazyChargeCard
+                            v-for="charge in group.charges"
+                            :key="charge['@id']"
+                            :charge="charge"
+                            @update-state="(charge) => updateChargeState({ id: String(charge.id), value: charge.value })"
+                            @edit="openModal('edit', charge)"
+                            @delete="openModal('delete', charge)"
+                        />
+                    </template>
                 </template>
+                <template v-else>
+                    <LazyChargeCategoryChart :charges="data?.charges || []" />
+                </template>
+            </div>
+        </template>
+
+        <UModal
+            :open="modal === 'create' || modal === 'edit'"
+            :title="
+                selectedCharge
+                    ? `Mise à jour : ${selectedCharge.name}`
+                    : 'Ajouter un prélèvement'
+            "
+            :ui="{ wrapper: 'min-w-0 pe-10 sm:pe-8', title: 'wrap-anywhere line-clamp-2' }"
+            @update:open="closeModal"
+            @after:leave="restoreFocus"
+        >
+            <template #body>
+                <ChargeForm
+                    :initial-value="selectedCharge"
+                    :pending="pending"
+                    :error="modalError"
+                    @on-submit="saveCharge"
+                    @cancel="closeModal"
+                />
             </template>
-            <template v-else>
-                <LazyChargeCategoryChart :charges="data?.charges || []" />
-            </template>
-        </div>
+        </UModal>
+        <ConfirmModal
+            :open="modal === 'delete'"
+            title="Confirmer la suppression ?"
+            confirm-label="Confirmer"
+            error-title="Prélèvement non supprimé"
+            :pending="pending"
+            :error="modalError"
+            @confirm="deleteCharge"
+            @cancel="closeModal"
+            @closed="restoreFocus"
+        />
+        <ConfirmModal
+            :open="modal === 'reset'"
+            title="Commencer un nouveau mois ?"
+            description="Tous vos prélèvements, toutes banques confondues, seront marqués comme non débités. Vous ne pourrez pas revenir en arrière."
+            confirm-label="Réinitialiser"
+            error-title="Mois non réinitialisé"
+            :pending="pending"
+            :error="modalError"
+            @confirm="resetCharges"
+            @cancel="closeModal"
+            @closed="restoreFocus"
+        />
     </section>
 </template>
 <script lang="ts" setup>
@@ -141,12 +191,16 @@ import { computed, ref } from "vue";
 import type { Bank } from "../@type/Bank";
 import type { Charge } from "../@type/Charge";
 import ChargeForm from "../components/ChargeForm.vue";
+import ConfirmModal from "../components/ConfirmModal.vue";
+import ErrorAlert from "../components/ErrorAlert.vue";
 import {
 	type CollectionFacade,
 	getMembers,
 	useApiRoutes,
 } from "../composables/api";
+import { useActionModal } from "../composables/useActionModal";
 import { useChargeGrouping } from "../composables/useChargeGrouping";
+import { apiErrorMessage, withReadableError } from "../utils/apiError";
 
 definePageMeta({
 	middleware: ["auth"],
@@ -159,21 +213,28 @@ useSeoMeta({
 	robots: "index, follow, max-snippet:-1",
 });
 
-const { authUser, signOut } = useAuth();
+const { authUser, signOut, ensureSession } = useAuth();
 const api = useApiRoutes();
 const displayList = ref(true);
-const createChargeOpen = ref(false);
 const toast = useToast();
 const { groupChargesByDay, formatDayLabel, isPassedDate } = useChargeGrouping();
 
 const query = ref();
-const { data, error, refresh } = await useAsyncData("userDatas", async () => {
-	const [userBanks, charges] = await Promise.all([
-		getMembers<Bank>(api.banks.getUserBanks()),
-		getMembers<Charge>(api.charges.getCollection(query.value)),
-	]);
-	return { userBanks, charges };
-});
+const { data, error, status, refresh } = await useAsyncData(
+	"userDatas",
+	async () => {
+		// Still missing when the API was down as the page opened
+		if (!authUser.value) await ensureSession();
+
+		const [userBanks, charges] = await withReadableError(
+			Promise.all([
+				getMembers<Bank>(api.banks.getUserBanks()),
+				getMembers<Charge>(api.charges.getCollection(query.value)),
+			]),
+		);
+		return { userBanks, charges };
+	},
+);
 
 const sum = computed(() => {
 	return data.value?.charges
@@ -211,57 +272,48 @@ const updateQuery = async (id?: number) => {
 	await refresh();
 };
 
-const submitCharge = async (charge: Partial<Charge>) => {
-	try {
-		const preparedCharge = {
-			...charge,
-			amount: charge.amount?.toString(),
-		};
-		await api.charges.create(preparedCharge);
-		await refresh();
-		createChargeOpen.value = false;
-	} catch (e) {
-		console.error(e);
-	}
+const {
+	active: modal,
+	item: selectedCharge,
+	pending,
+	error: modalError,
+	open: openModal,
+	close: closeModal,
+	submit: submitModal,
+	restoreFocus,
+} = useActionModal<"create" | "edit" | "delete" | "reset", Charge>();
+
+const saveCharge = async (charge: Partial<Charge>) => {
+	const payload = { ...charge, amount: charge.amount?.toString() };
+	const id = selectedCharge.value?.id;
+	const saved = await submitModal(() =>
+		id ? api.charges.update(String(id), payload) : api.charges.create(payload),
+	);
+	if (saved) await refresh();
+};
+
+const deleteCharge = async () => {
+	const id = String(selectedCharge.value?.id);
+	if (await submitModal(() => api.charges.delete(id))) await refresh();
+};
+
+const resetCharges = async () => {
+	if (await submitModal(() => api.charges.reset())) await refresh();
 };
 
 const updateChargeState = async (charge: { id: string; value: boolean }) => {
 	try {
 		await api.charges.update(charge.id, { state: charge.value });
-		await refresh();
 	} catch (e) {
+		console.error(e);
 		toast.add({
 			color: "error",
-			title: "Une erreur est survenue",
-			description: String(e),
+			icon: "i-mdi-alert-circle-outline",
+			title: "Pointage non enregistré",
+			description: apiErrorMessage(e),
 		});
+		return;
 	}
-};
-
-const updateCharge = async (id: string, charge: Partial<Charge>) => {
-	try {
-		const preparedCharge = {
-			...charge,
-			amount: charge.amount?.toString(),
-		};
-		await api.charges.update(id, preparedCharge);
-		await refresh();
-	} catch (e) {
-		console.error(e);
-	}
-};
-
-const deleteCharge = async (id: string) => {
-	try {
-		await api.charges.delete(id);
-		await refresh();
-	} catch (e) {
-		console.error(e);
-	}
-};
-
-const resetCharges = async () => {
-	await api.charges.reset();
 	await refresh();
 };
 </script>

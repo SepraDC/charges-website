@@ -1,12 +1,27 @@
 <template>
+    <ErrorAlert
+        v-if="optionsError"
+        title="Impossible de charger les banques et les types"
+        :description="optionsError.message"
+        :retry="refreshOptions"
+        :retrying="optionsStatus === 'pending'"
+    />
     <UForm
-        class="mt-5 flex flex-col gap-3"
+        v-else
+        class="flex flex-col gap-3"
         :ref="formComponent"
         :state="chargeState"
         :schema="chargeSchema"
+        novalidate
+        :validate-on-input-delay="100"
+        @error="revalidateOnInput = true"
         @submit="submitCharge"
     >
-        <UFormField name="name" required>
+        <UFormField
+            name="name"
+            required
+            :eager-validation="revalidateOnInput"
+        >
             <UInput
                 v-model="chargeState.name"
                 class="w-full"
@@ -37,7 +52,10 @@
             />
         </UFormField>
         <div class="grid grid-cols-2 gap-3">
-            <UFormField name="dayOfWithdrawal">
+            <UFormField
+                name="dayOfWithdrawal"
+                :eager-validation="revalidateOnInput"
+            >
                 <UInput
                     v-model="chargeState.dayOfWithdrawal"
                     class="w-full"
@@ -48,7 +66,10 @@
                     max="31"
                 />
             </UFormField>
-            <UFormField name="amount">
+            <UFormField
+                name="amount"
+                :eager-validation="revalidateOnInput"
+            >
                 <UInput
                     v-model="chargeState.amount"
                     trailing-icon="i-mdi-euro"
@@ -61,9 +82,23 @@
                 />
             </UFormField>
         </div>
-        <div class="flex w-full items-center justify-center">
+        <ErrorAlert
+            v-if="error"
+            title="Prélèvement non enregistré"
+            :description="error"
+        />
+        <div class="flex w-full items-center justify-center gap-3">
+            <UButton
+                color="neutral"
+                variant="outline"
+                size="lg"
+                label="Annuler"
+                :disabled="pending"
+                @click="$emit('cancel')"
+            />
             <UButton
                 type="submit"
+                :loading="pending"
                 color="primary"
                 size="lg"
                 label="Enregistrer"
@@ -78,40 +113,72 @@ import { reactive } from "vue";
 import { z } from "zod";
 import type { Charge } from "../@type/Charge";
 import { getMembers, useApiRoutes } from "../composables/api";
+import { withReadableError } from "../utils/apiError";
+import ErrorAlert from "./ErrorAlert.vue";
 
 const api = useApiRoutes();
 
 const props = defineProps<{
 	initialValue?: Charge;
+	pending?: boolean;
+	error?: string | null;
 }>();
 
 const emit = defineEmits<{
 	onSubmit: [value: Partial<Charge>];
+	cancel: [];
 }>();
 
 const formComponent = ref();
 
+// After a refused submit, clear errors while typing. Clearing them on blur
+// would move the submit button under the pointer and lose the click.
+const revalidateOnInput = ref(false);
+
+// A cleared number input holds "", which zod reports as a wrong type
+const numberErrors = (message: string) => ({
+	required_error: message,
+	invalid_type_error: message,
+});
+
 const chargeSchema = z
 	.object({
-		name: z.string().min(3).max(255),
-		amount: z.number().min(0),
+		name: z
+			.string()
+			.min(3, "3 caractères minimum")
+			.max(255, "255 caractères maximum"),
+		// The API refuses 0, so say it before sending
+		amount: z
+			.number(numberErrors("Indiquez un montant"))
+			.positive("Le montant doit être supérieur à 0")
+			.refine((value) => Number(value.toFixed(2)) === value, {
+				message: "2 décimales maximum",
+			}),
 		state: z.boolean(),
-		bank: z.string(),
-		chargeType: z.string(),
-		dayOfWithdrawal: z.number().min(1).max(31),
+		bank: z.string({ required_error: "Choisissez une banque" }),
+		chargeType: z.string({ required_error: "Choisissez un type" }),
+		dayOfWithdrawal: z
+			.number(numberErrors("Indiquez un jour"))
+			.int("Indiquez un jour entre 1 et 31")
+			.min(1, "Indiquez un jour entre 1 et 31")
+			.max(31, "Indiquez un jour entre 1 et 31"),
 	})
 	.required();
 
-const { data: selectOptions } = await useAsyncData(
-	"selectOptions",
-	async () => {
-		const [banks, chargeTypes] = await Promise.all([
+const {
+	data: selectOptions,
+	error: optionsError,
+	status: optionsStatus,
+	refresh: refreshOptions,
+} = await useAsyncData("selectOptions", async () => {
+	const [banks, chargeTypes] = await withReadableError(
+		Promise.all([
 			getMembers(api.banks.getCollection()),
 			getMembers(api.chargeTypes.getCollection()),
-		]);
-		return { banks, chargeTypes };
-	},
-);
+		]),
+	);
+	return { banks, chargeTypes };
+});
 
 const bankItems = computed(() =>
 	selectOptions.value?.banks.map((item) => {
@@ -125,7 +192,8 @@ const bankItems = computed(() =>
 
 const bankItemAvatar = computed(() => {
 	return (
-		bankItems.value.find((item) => item.id === chargeState.bank)?.avatar || null
+		bankItems.value?.find((item) => item.id === chargeState.bank)?.avatar ||
+		null
 	);
 });
 
@@ -137,14 +205,20 @@ const chargeTypesItems = computed(() =>
 
 const chargeState = reactive({
 	name: props.initialValue?.name || "",
-	amount: props.initialValue?.amount || 0,
+	amount: props.initialValue?.amount,
 	state: props.initialValue?.state || false,
 	bank:
-		props.initialValue?.bank?.["@id"] || selectOptions.value?.banks[0]["@id"],
+		props.initialValue?.bank?.["@id"] || selectOptions.value?.banks[0]?.["@id"],
 	chargeType:
 		props.initialValue?.chargeType?.["@id"] ||
-		selectOptions.value?.chargeTypes[0]["@id"],
+		selectOptions.value?.chargeTypes[0]?.["@id"],
 	dayOfWithdrawal: props.initialValue?.dayOfWithdrawal,
+});
+
+// The options may only arrive after a retry
+watch(selectOptions, (options) => {
+	chargeState.bank ??= options?.banks[0]?.["@id"];
+	chargeState.chargeType ??= options?.chargeTypes[0]?.["@id"];
 });
 
 const submitCharge = async (event: FormSubmitEvent<Charge>) => {

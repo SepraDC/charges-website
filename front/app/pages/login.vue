@@ -10,6 +10,7 @@
                     :state="state"
                     :schema="schema"
                     :ref="form"
+                    novalidate
                     class="space-y-4 p-6 sm:p-8 md:space-y-6"
                     @submit="submitForm"
                 >
@@ -34,9 +35,11 @@
                             type="password"
                         />
                     </UFormField>
-                    <p v-if="errorLogin" class="text-red-600">
-                        {{ errorLogin }}
-                    </p>
+                    <ErrorAlert
+                        v-if="errorLogin"
+                        title="Connexion impossible"
+                        :description="errorLogin"
+                    />
                     <div class="flex w-full items-center justify-between">
                         <NuxtLink
                             to="/forgot-password"
@@ -50,7 +53,7 @@
                             class="text-sm"
                         />
                     </div>
-                    <UButton type="submit" label="Connexion" class="w-full justify-center" />
+                    <UButton type="submit" size="lg" label="Connexion" class="w-full justify-center" />
                 </UForm>
             </div>
         </div>
@@ -61,7 +64,9 @@
 import { computed, reactive } from "vue";
 import { z } from "zod";
 import { definePageMeta } from "#imports";
+import ErrorAlert from "../components/ErrorAlert.vue";
 import { useAuth } from "../composables/auth";
+import { loginErrorMessage } from "../utils/apiError";
 import { sanitizeRedirect } from "../utils/redirect";
 
 definePageMeta({
@@ -83,8 +88,8 @@ const form = ref();
 const callbackUrl = computed(() => sanitizeRedirect(route.query.redirect));
 
 const schema = z.object({
-	username: z.string(),
-	password: z.string().min(8),
+	username: z.string().min(1, "Saisissez votre nom"),
+	password: z.string().min(8, "8 caractères minimum"),
 	remember_me: z.boolean().optional(),
 });
 
@@ -100,11 +105,11 @@ const submitForm = async () => {
 	const isFormCorrect = schema.safeParse(state).success;
 	if (!isFormCorrect) return;
 
+	errorLogin.value = undefined;
 	const { error } = await signIn(state, { callbackUrl: callbackUrl.value });
 
 	if (error) {
-		errorLogin.value =
-			error?.data?.message || error?.message || "Erreur de connexion";
+		errorLogin.value = loginErrorMessage(error);
 	}
 };
 </script>
