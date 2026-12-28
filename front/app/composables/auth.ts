@@ -34,13 +34,16 @@ export const useAuth = () => {
 	const router = useRouter();
 
 	const clearAuthState = () => {
+		// Both refs: they do not follow each other's writes synchronously
 		token.value = null;
+		rememberedToken.value = null;
 		authUser.value = null;
 		isAuthenticated.value = false;
 	};
 
-	const verify = async () => {
-		if (!token.value) {
+	/** `authToken` is for a token just written, that `token` may not see yet. */
+	const verify = async (authToken = token.value) => {
+		if (!authToken) {
 			clearAuthState();
 			return { data: null, error: "No token" };
 		}
@@ -49,7 +52,7 @@ export const useAuth = () => {
 			const data = await $fetch<User>(`${config.public.apiBaseURL}/verify`, {
 				method: "GET",
 				headers: {
-					authorization: `Bearer ${token.value}`,
+					authorization: `Bearer ${authToken}`,
 				},
 			});
 
@@ -62,7 +65,8 @@ export const useAuth = () => {
 				return { data: null, error: "No data received" };
 			}
 		} catch (err) {
-			clearAuthState();
+			// Only a refused token ends the session, not an outage
+			if ((err as { status?: number }).status === 401) clearAuthState();
 			return { data: null, error: err };
 		}
 	};
@@ -91,7 +95,7 @@ export const useAuth = () => {
 					token.value = data.token;
 				}
 
-				const { error } = await verify();
+				const { error } = await verify(data.token);
 
 				if (error) {
 					return { data: null, error };
@@ -133,14 +137,18 @@ export const useAuth = () => {
 		return isAuthenticated.value && authUser.value !== null;
 	};
 
-	/** Resolve the session with at most one API call. Used by both middlewares. */
+	/**
+	 * Resolve the session with at most one API call. Used by both middlewares.
+	 * During an outage the token is kept and trusted, so that the page can show
+	 * its own error and retry instead of sending the user to login.
+	 */
 	const ensureSession = async () => {
 		if (check()) return true;
 		if (!token.value) return false;
 
-		const { error } = await verify();
+		await verify();
 
-		return !error;
+		return Boolean(token.value);
 	};
 
 	return {
