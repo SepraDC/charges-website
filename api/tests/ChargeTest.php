@@ -5,6 +5,7 @@ namespace App\Tests;
 use App\Entity\Bank;
 use App\Entity\ChargeType;
 use App\Entity\User;
+use App\Repository\ChargeRepository;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 class ChargeTest extends ApiTestCase
@@ -87,6 +88,19 @@ class ChargeTest extends ApiTestCase
         self::assertResponseIsSuccessful();
         self::assertSame([false], array_column($this->charges($this->aliceToken), 'state'));
         self::assertSame([true], array_column($this->charges($this->bobToken), 'state'));
+    }
+
+    public function testAResetThatFailsIsReportedAsAnError(): void
+    {
+        $repository = $this->createStub(ChargeRepository::class);
+        $repository->method('resetByUser')->willThrowException(new \RuntimeException('Database is down'));
+        // Keep the kernel, and the stub with it, for the next request
+        $this->client->disableReboot();
+        self::getContainer()->set(ChargeRepository::class, $repository);
+
+        $this->send('PATCH', '/charges/reset', $this->aliceToken, new \stdClass());
+
+        self::assertResponseStatusCodeSame(500);
     }
 
     public function testAChargeOfAThousandEurosOrMoreIsSaved(): void
