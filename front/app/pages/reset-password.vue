@@ -13,7 +13,7 @@
                     @submit="submitForm"
                 >
                     <h1
-                        class="text-xl font-bold leading-tight tracking-tight text-orange-300 dark:text-white"
+                        class="text-xl font-bold leading-tight tracking-tight text-primary"
                     >
                         Nouveau mot de passe
                     </h1>
@@ -32,7 +32,7 @@
                         >
                             <NuxtLink
                                 to="/forgot-password"
-                                class="text-sm text-orange-300 hover:underline"
+                                class="text-sm text-primary hover:underline"
                             >
                                 Demander un nouveau lien
                             </NuxtLink>

@@ -1,7 +1,8 @@
 @import "tailwindcss";
 @import "@nuxt/ui";
 
-@theme {
+/* static: Nuxt UI reads these variables, which Tailwind would drop as unused */
+@theme static {
 	--font-sans: "Lato", sans-serif;
 
 	--color-gold-50: #fff9eb;
@@ -17,7 +18,9 @@
 	--color-gold-950: #451a03;
 }
 
-/* The default error-500 is under 4.5:1 as text and as a button background */
+/* The default shades are under 4.5:1 as text */
 :root {
+	--ui-primary: var(--ui-color-primary-700);
+	--ui-text-dimmed: var(--ui-color-neutral-500);
 	--ui-error: var(--ui-color-error-700);
 }

@@ -15,7 +15,7 @@
                     @submit="submitForm"
                 >
                     <h1
-                        class="text-xl font-bold leading-tight tracking-tight text-orange-300 dark:text-white"
+                        class="text-xl font-bold leading-tight tracking-tight text-primary"
                     >
                         Identifiez vous
                     </h1>
@@ -43,7 +43,7 @@
                     <div class="flex w-full items-center justify-between">
                         <NuxtLink
                             to="/forgot-password"
-                            class="text-sm text-orange-300 hover:underline"
+                            class="text-sm text-primary hover:underline"
                         >
                             Mot de passe oublié ?
                         </NuxtLink>
