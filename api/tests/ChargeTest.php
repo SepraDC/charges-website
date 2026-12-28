@@ -111,6 +111,16 @@ class ChargeTest extends ApiTestCase
         self::assertEquals([1250.75], array_column($this->charges($this->bobToken), 'amount'));
     }
 
+    public function testEveryChargeIsListedAtOnce(): void
+    {
+        // One more than API Platform's default page
+        for ($i = 0; $i < 31; ++$i) {
+            $this->createCharge($this->bobToken);
+        }
+
+        self::assertCount(31, $this->charges($this->bobToken));
+    }
+
     /**
      * @dataProvider invalidAmounts
      */

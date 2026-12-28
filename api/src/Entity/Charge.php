@@ -21,7 +21,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 #[ApiResource(
     operations: [
-        new GetCollection(normalizationContext: ['groups' =>"user:chargeList"], security: "is_granted('ROLE_USER')"),
+        new GetCollection(paginationEnabled: false, normalizationContext: ['groups' =>"user:chargeList"], security: "is_granted('ROLE_USER')"),
         new Get(normalizationContext: ['groups' =>"user:chargeItem"], security: "is_granted('ROLE_USER') and object.user == user"),
         new Post(security: "is_granted('ROLE_USER')", processor: ChargeOwnerProcessor::class),
         new Put(security: "is_granted('ROLE_USER') and object.user == user", processor: ChargeOwnerProcessor::class),
