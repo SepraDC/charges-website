@@ -131,6 +131,18 @@ Changes to `compose-prod.yml` alone are applied with "Pull and redeploy" in Port
 
 The JWT keypair is never shipped in the image. It is generated on first start with `JWT_PASSPHRASE` and persisted in the `jwt_keys` volume.
 
+### Building without an ARM machine
+
+The `build-image` GitHub Actions workflow runs the same script on a native ARM64 runner: `gh workflow run build-image.yml --ref main`, or Actions → build-image → Run workflow.
+It only publishes `main`, and it does not redeploy: Portainer is only reachable from the LAN or the VPN. Once the images are pushed, use "Pull and redeploy" in Portainer (or call the webhook).
+
+Set the registry credentials once on the GitHub repository:
+
+```sh
+gh secret set REGISTRY_USERNAME
+gh secret set REGISTRY_PASSWORD
+```
+
 ### Rotating secrets
 
 If a secret leaks (or the JWT key was ever shipped in an image):
